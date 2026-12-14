@@ -14,5 +14,6 @@ service cloud.firestore {
     match /config/allow { allow read, write: if isAdmin(); }
     match /config/key   { allow read: if isAdmin() || allowed(); allow write: if isAdmin(); }
     match /users/{uid}  { allow read, write: if request.auth != null && request.auth.uid == uid; }
+    match /users/{uid}/recipes/{rid} { allow read, write: if request.auth != null && request.auth.uid == uid; }
   }
 }

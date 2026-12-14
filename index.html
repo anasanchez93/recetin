@@ -158,8 +158,14 @@ button{cursor:pointer}
 .tabs button.on{color:var(--acc)}
 .tabs svg{width:22px;height:22px}
 .badge{background:var(--acc);color:#fff;border-radius:9px;font-size:11px;padding:0 6px;margin-left:4px}
+.fab{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:11;border:0;border-radius:999px;background:var(--acc);color:#fff;font-weight:600;padding:14px 18px;box-shadow:0 4px 14px #0004;min-height:48px}
+.ed{display:grid;gap:12px}.ed label{display:grid;gap:5px;font-weight:600;font-size:14.5px}
+.ed input,.ed select,.ed textarea{width:100%;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:11px 12px;font:16px Figtree,system-ui,sans-serif;color:var(--ink)}
+.ed textarea{min-height:140px;resize:vertical}.ed small{color:var(--mute);font-weight:400}
+.ed .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ph{width:100%;aspect-ratio:4/3;border-radius:14px;background:var(--soft);display:grid;place-items:center;overflow:hidden;color:var(--mute);border:1.5px dashed var(--line)}.ph img{width:100%;height:100%;object-fit:cover}
 .toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:40;font-size:14.5px}
 </style>
+<button class="fab hide" id="newBtn" aria-label="Nueva receta">+ Nueva receta</button>
 <nav class="tabs">
   <button class="on" data-v="vRecetas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h12a4 4 0 0 1 4 4v10H8a4 4 0 0 1-4-4z"/><path d="M8 9h8M8 13h6"/></svg>Recetas</button>
   <button data-v="vRecetas" id="tfav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>Favoritas</button>
@@ -176,7 +182,7 @@ const U='https://recetasparathermomix.com/';
 const R=DATA;
 R.forEach(r=>{if(!r.I)r.I=r.ing.map(x=>{const[q,u,n,k,o]=x.split('|');return{q:q===''?null:+q,u,n,k,o:o==='o'}})});
 const TIPOS={desayuno:'Desayuno',entrante:'Entrante',principal:'Plato principal',postre:'Postre'};
-const CATS={todas:'Todas',...TIPOS,ligera:'Ligeras',fav:'Favoritas'};
+const CATS={todas:'Todas',...TIPOS,ligera:'Ligeras',fav:'Favoritas'};if(window.__saveMine)CATS.mias='Mías';
 const COCINAS=[...new Set(R.map(r=>r.k))].sort((a,b)=>a.localeCompare(b,'es')),PROTS=[...new Set(R.map(r=>r.p))].sort((a,b)=>a.localeCompare(b,'es'));
 let fk='',fp='',fm='';
 R.forEach(r=>{if(!r.m)r.m='Air fryer'});const METS=[...new Set(R.map(r=>r.m))].sort((a,b)=>a.localeCompare(b,'es'));
@@ -189,20 +195,20 @@ let favs=new Set(load('rf_favs',[])),shop=load('rf_shop',[]),have=new Set(load('
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.remove('hide');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.add('hide'),1800)};
 const fmt=q=>{if(q==null)return'';const w=Math.floor(q+1e-9),f=q-w,fr=[[.25,'¼'],[.33,'⅓'],[.5,'½'],[.67,'⅔'],[.75,'¾']];if(q>=20)return String(Math.round(q/5)*5);for(const[v,s]of fr)if(Math.abs(f-v)<.04)return(w||'')+s;if(f<.04)return String(w);return(Math.round(q*10)/10).toString().replace('.',',')};
 const plate=(r,h)=>{const p=PAL[r.c];let x=0;for(const ch of r.id)x=(x*31+ch.charCodeAt(0))%997;const bl=[0,1,2,3,4].map(i=>{const a=(x*(i+3)%360)*Math.PI/180,d=12+(x*(i+7))%16,rr=9+(x*(i+11))%9;return`<circle cx="${60+Math.cos(a)*d}" cy="${60+Math.sin(a)*d}" r="${rr}" fill="${i%2?p[1]:p[0]}" opacity="${.85-i*.08}"/>`}).join('');return`<svg viewBox="0 0 120 ${h||120}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="120" height="${h||120}" fill="${p[2]}"/><g transform="translate(0,${((h||120)-120)/2})"><ellipse cx="62" cy="66" rx="44" ry="42" fill="#0002"/><circle cx="60" cy="60" r="44" fill="#fff"/><circle cx="60" cy="60" r="34" fill="#f6efe8"/>${bl}<path d="M30 32a44 44 0 0 1 30-16" stroke="#fff" stroke-width="3" fill="none" opacity=".8"/></g></svg>`};
-const pic=(r,big)=>r.img===false?plate(r,big?60:0):`<img data-e="${r.id}" alt="" loading="${big?"eager":"lazy"}" class="${big?"hp":"cp"}">`;
-function list(){const q=$('#q').value.trim().toLowerCase();const rs=R.filter(r=>(cat==='todas'||r.c===cat||(cat==='ligera'&&r.lig)||(cat==='fav'&&favs.has(r.id)))&&(!fk||r.k===fk)&&(!fm||r.m===fm)&&(!fp||r.p===fp)&&(!q||r.k.toLowerCase().includes(q)||r.t.toLowerCase().includes(q)||r.I.some(i=>i.n.toLowerCase().includes(q))));
+const pic=(r,big)=>r.photo?`<img src="${r.photo}" alt="" class="${big?"hp":"cp"}">`:r.img===false?plate(r,big?60:0):`<img data-e="${r.id}" alt="" loading="${big?"eager":"lazy"}" class="${big?"hp":"cp"}">`;
+function list(){const q=$('#q').value.trim().toLowerCase();const rs=R.filter(r=>(cat==='todas'||r.c===cat||(cat==='ligera'&&r.lig)||(cat==='fav'&&favs.has(r.id))||(cat==='mias'&&r.own))&&(!fk||r.k===fk)&&(!fm||r.m===fm)&&(!fp||r.p===fp)&&(!q||r.k.toLowerCase().includes(q)||r.t.toLowerCase().includes(q)||r.I.some(i=>i.n.toLowerCase().includes(q))));
 $('#count').textContent=R.length+' recetas';
 $('#cats').innerHTML=Object.entries(CATS).map(([k,v])=>`<button class="chip${k===cat?' on':''}" data-c="${k}">${v}</button>`).join('');
 $('#kitch').innerHTML=COCINAS.map(k=>`<button class="chip${k===fk?' on':''}" data-k="${k}">${k}</button>`).join('');
 $('#meth').innerHTML=METS.map(k=>`<button class="chip${k===fm?' on':''}" data-mt="${k}">${k}</button>`).join('');
 $('#prot').innerHTML=PROTS.map(k=>`<button class="chip${k===fp?' on':''}" data-p="${k}">${k}</button>`).join('');
 const nf=(fk?1:0)+(fp?1:0)+(fm?1:0);$('#fcount').textContent=nf;$('#fcount').classList.toggle('hide',!nf);$('#fclr').classList.toggle('hide',!nf);$('#fbtn').classList.toggle('on',!!nf);
-$('#list').innerHTML=rs.length?rs.map(r=>`<button class="card" data-r="${r.id}"><span class="pw">${pic(r)}<span class="hc${favs.has(r.id)?' on':''}" data-fav="${r.id}" role="button" aria-label="${favs.has(r.id)?'Quitar de favoritas':'Guardar en favoritas'}">${favs.has(r.id)?'♥':'♡'}</span></span><div><h3>${esc(r.t)}</h3><div class="meta"><span>${TIPOS[r.c]} · ${r.k}</span><span>${esc(r.tm)}</span>${r.lig?'<span class="tag">Ligera</span>':''}</div></div></button>`).join(''):(cat==='fav'?'<p class="empty">Aún no tienes favoritas. Toca el corazón de una receta para guardarla aquí.</p>':'<p class="empty">No hay recetas con ese filtro.</p>')}
+$('#list').innerHTML=rs.length?rs.map(r=>`<button class="card" data-r="${r.id}"><span class="pw">${pic(r)}<span class="hc${favs.has(r.id)?' on':''}" data-fav="${r.id}" role="button" aria-label="${favs.has(r.id)?'Quitar de favoritas':'Guardar en favoritas'}">${favs.has(r.id)?'♥':'♡'}</span></span><div><h3>${esc(r.t)}</h3><div class="meta"><span>${TIPOS[r.c]} · ${esc(r.k)}</span><span>${esc(r.tm)}</span>${r.lig?'<span class="tag">Ligera</span>':''}</div></div></button>`).join(''):(cat==='fav'?'<p class="empty">Aún no tienes favoritas. Toca el corazón de una receta para guardarla aquí.</p>':'<p class="empty">No hay recetas con ese filtro.</p>')}
 let cur=null,mult=1;
 function openR(id){cur=R.find(r=>r.id===id);mult=1;drawR();$('#sheet').classList.remove('hide');$('#sheet').scrollTop=0;document.body.style.overflow='hidden';try{history.replaceState(null,'','#'+id)}catch{}}
 function closeR(){$('#sheet').classList.add('hide');document.body.style.overflow='';try{history.replaceState(null,'',location.pathname+location.search)}catch{}}
 function drawR(){const r=cur;const lab=r.s?`${fmt(r.s*mult)} ${r.sl||(r.s*mult===1?'ración':'raciones')}`:`× ${fmt(mult)}`;
-$('#sheet').innerHTML=`<div class="hero">${pic(r,1)}<button class="x" id="cls" aria-label="Cerrar">←</button><button class="hf" id="fv" aria-label="Favorita">${favs.has(r.id)?'♥':'♡'}</button></div><div class="det"><h2>${esc(r.t)}</h2><div class="facts"><span>${esc(r.tm)}</span><span>${TIPOS[r.c]}</span><span>${esc(r.m)}</span><span>Cocina ${r.k.toLowerCase()}</span><span>${r.p}</span>${r.lig?'<span>Ligera</span>':''}</div><a class="orig" href="${r.url||U+r.u}" target="_blank" rel="noopener">Ver receta original ↗</a>
+$('#sheet').innerHTML=`<div class="hero">${pic(r,1)}<button class="x" id="cls" aria-label="Cerrar">←</button><button class="hf" id="fv" aria-label="Favorita">${favs.has(r.id)?'♥':'♡'}</button></div><div class="det"><h2>${esc(r.t)}</h2><div class="facts"><span>${esc(r.tm)}</span><span>${TIPOS[r.c]}</span><span>${esc(r.m)}</span><span>Cocina ${esc(r.k.toLowerCase())}</span><span>${esc(r.p)}</span>${r.lig?'<span>Ligera</span>':''}</div>${r.own?'<div class="acts" style="margin-top:4px"><button class="chip" id="edMine">Editar</button><button class="chip" id="delMine">Borrar</button></div>':`<a class="orig" href="${r.url||U+r.u}" target="_blank" rel="noopener">Ver receta original ↗</a>`}
 <div class="sc"><button id="mn" aria-label="Menos">−</button><b>${lab}</b><button id="mx" aria-label="Más">+</button></div>
 <h3 class="sec">Ingredientes</h3><ul class="ing">${r.I.map(i=>`<li><span>${esc(i.n)}${i.o?' <span class="o">(opcional)</span>':''}</span><span class="q${i.q==null?' g':''}">${i.q==null?'al gusto':fmt(i.q*mult)+(i.u?' '+UN[i.u]:'')}</span></li>`).join('')}</ul>
 <div class="acts"><button class="btn ghost" id="toShop">Añadir a la compra</button><button class="btn" id="cookB">Modo cocina</button></div>
@@ -232,7 +238,7 @@ const FC=[['Frutas','manzasada',/manzana|pera|plátano|fresa|frutos rojos|aránd
 ['Dulces','bizchoco',/azúcar|chocolate|cacao|galleta|oreo|kinder|nutella|m&m|mermelada|leche condensada|malvavisco|sprinkles|helado|crema de|edulcorante|gelatina|praliné|lemon curd/]];
 const catOf=k=>{for(const[n,,rx]of FC)if(rx.test(k))return n;return 'Otros'};
 let fsel=null;
-const KEYS=[...new Set(R.flatMap(r=>r.I.map(i=>i.k)))].filter(k=>!PANTRY.has(k)).sort((a,b)=>a.localeCompare(b,'es'));
+let KEYS=[...new Set(R.flatMap(r=>r.I.map(i=>i.k)))].filter(k=>!PANTRY.has(k)).sort((a,b)=>a.localeCompare(b,'es'));
 function fridge(){const f=$('#fq').value.trim().toLowerCase();
 $('#sel').innerHTML=have.size?[...have].map(k=>`<button class="chip" data-h="${esc(k)}">${esc(k)} ✕</button>`).join('')+'<button class="chip" id="hclr">Borrar todo</button>':'<span style="color:var(--mute)">Nada marcado todavía</span>';
 const chip=k=>`<button class="chip${have.has(k)?' on':''}" data-h="${esc(k)}">${esc(k)}</button>`;
@@ -258,6 +264,11 @@ else if(t.dataset.k){fk=fk===t.dataset.k?'':t.dataset.k;list()}
 else if(t.dataset.p){fp=fp===t.dataset.p?'':t.dataset.p;list()}
 else if(t.dataset.r&&!t.closest('#sheet'))openR(t.dataset.r);
 else if(t.id==='cls')closeR();
+else if(t.id==='newBtn')editMine(null);
+else if(t.id==='edMine')editMine(cur);
+else if(t.id==='delMine')delMine(cur);
+else if(t.id==='edCancel'){if(edPrev)openR(edPrev);else closeR()}
+else if(t.id==='edPhoto')$('#edFile').click();
 else if(t.id==='fv'){toggleFav(cur.id)}
 else if(t.id==='mn')step(-1);else if(t.id==='mx')step(1);
 else if(t.id==='toShop')addShop(cur.I.filter(i=>!i.o).map(i=>({...i,m:mult})),cur.t);
@@ -270,7 +281,7 @@ else if(t.dataset.fc){fsel=t.dataset.fc;fridge();try{$('#fcat').scrollIntoView({
 else if(t.id==='fback'){fsel=null;fridge()}
 else if(t.id==='hclr'){have.clear();save('rf_have',[]);fridge()}
 else if(t.dataset.miss){const r=R.find(x=>x.id===t.dataset.miss);addShop(r.I.filter(i=>!i.o&&!have.has(i.k)),r.t)}
-else if(t.dataset.v){document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b===t));if(t.id==='tfav'){cat='fav';list()}else if(t.dataset.v==='vRecetas'&&cat==='fav'){cat='todas';list()}['vRecetas','vNevera','vLista'].forEach(v=>$('#'+v).classList.toggle('hide',v!==t.dataset.v));if(t.dataset.v==='vNevera')fridge();if(t.dataset.v==='vLista')drawShop();scrollTo(0,0)}
+else if(t.dataset.v){document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b===t));if(t.id==='tfav'){cat='fav';list()}else if(t.dataset.v==='vRecetas'&&cat==='fav'){cat='todas';list()}['vRecetas','vNevera','vLista'].forEach(v=>$('#'+v).classList.toggle('hide',v!==t.dataset.v));$('#newBtn').classList.toggle('hide',!window.__saveMine||t.dataset.v!=='vRecetas');if(t.dataset.v==='vNevera')fridge();if(t.dataset.v==='vLista')drawShop();scrollTo(0,0)}
 else if(t.id==='clrDone'){shop=shop.filter(s=>!s.d);save('rf_shop',shop);drawShop()}
 else if(t.id==='copyL'){const txt=shop.filter(s=>!s.d).map(s=>'• '+s.t).join('\n');navigator.clipboard.writeText(txt).then(()=>toast('Lista copiada'),()=>toast('No se pudo copiar'))}});
 $('#res').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b)openR(b.dataset.r)});
@@ -281,6 +292,47 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#cook').clas
 function toggleFav(id){const on=!favs.has(id);on?favs.add(id):favs.delete(id);save('rf_favs',[...favs]);list();if(cur&&cur.id===id&&!$('#sheet').classList.contains('hide'))drawR();toast(on?'Guardada en favoritas':'Quitada de favoritas');syncFav(id,on)}
 let FDB=null,FPATH=null;
 function syncFav(id,on){if(!FDB)return;const d=FDB.doc(FPATH+'/'+id);(on?d.set({at:Date.now()}):d.delete()).catch(()=>{})}
+const UNITS=[[/^(kg|kilos?)$/i,'g',1000],[/^(g|gr|grs|gramos?)$/i,'g',1],[/^(l|litros?)$/i,'ml',1000],[/^(ml|mililitros?)$/i,'ml',1],[/^(cdas?|cucharadas?)$/i,'cda',1],[/^(cdtas?|cditas?|cucharaditas?)$/i,'cdta',1],[/^(tazas?)$/i,'taza',1]];
+const FR={'½':.5,'¼':.25,'¾':.75};
+function keyFor(n){const s=n.toLowerCase();let best='';for(const k of KEYS)if(k.length>best.length&&s.includes(k))best=k;for(const k of PANTRY)if(!best&&s.includes(k))best=k;if(best)return best;const w=s.replace(/[^a-záéíóúñü ]/g,'').split(' ').filter(x=>x&&!['de','del','la','el','en','con','y','a','al','un','una'].includes(x));return w.slice(0,2).join(' ')||s}
+function parseIng(line){let s=line.trim().replace(/^[-•*]\s*/,'');if(!s)return null;const o=/opcional/i.test(s);s=s.replace(/\(?opcional\)?/i,'').trim();let q=null,u='',n=s;
+const m=s.match(/^(\d+\/\d+|\d+(?:[.,]\d+)?|[½¼¾])\s*([a-záéíóúñ]+\.?)?\s*(.*)$/i);
+if(m){q=FR[m[1]]??(m[1].includes('/')?m[1].split('/').reduce((a,b)=>a/b):parseFloat(m[1].replace(',','.')));n=m[3]||'';const un=(m[2]||'').replace('.','');const hit=UNITS.find(x=>x[0].test(un));if(hit){u=hit[1];q*=hit[2]}else if(un){n=un+' '+n}n=n.replace(/^de\s+/i,'').trim()||s}
+if(/al gusto/i.test(n)){n=n.replace(/al gusto/i,'').trim()}
+return [q==null?'':Math.round(q*100)/100,u,n,keyFor(n),o?'o':''].join('|').replace(/\|$/,'')}
+function parseSteps(txt){return txt.split('\n').map(x=>x.trim().replace(/^\d+[.)-]\s*/,'')).filter(Boolean).map(s=>{const m=s.match(/(\d+)\s*(min|minutos)\b/i);return m?[s,+m[1]]:[s]})}
+const CUISINES=['Casera','Española','Mediterránea','Italiana','Asiática','Mexicana','Americana','Árabe','Centroeuropea','Francesa','Latinoamericana'];
+const PROTS2=['Pollo','Carne','Cerdo','Pescado y marisco','Huevo','Legumbre','Verdura y patata','Pasta','Arroz','Lácteos','Fruta','Chocolate','Masa','Pan'];
+const MET2=['Air fryer','Horno','Sartén','Cazuela y olla','Olla rápida','Microondas','Robot de cocina','Sin cocción'];
+let edPrev=null,edPhoto=null;
+const opts=(arr,v)=>arr.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('');
+function editMine(r){edPrev=r?r.id:null;edPhoto=r?r.photo||null:null;const e=r||{t:'',c:'principal',m:'Air fryer',k:'Casera',p:'Pollo',s:2,tm:'',rawIng:'',rawSt:''};
+$('#sheet').innerHTML=`<div class="det"><h2>${r?'Editar receta':'Nueva receta'}</h2><form class="ed" id="edf" style="margin-top:14px">
+<button type="button" class="ph" id="edPhoto">${edPhoto?`<img src="${edPhoto}" alt="">`:'Añadir foto (opcional)'}</button><input type="file" id="edFile" accept="image/*" hidden>
+<label>Nombre<input id="edT" required maxlength="90" value="${esc(e.t)}" placeholder="Ej.: Pollo al limón"></label>
+<div class="two"><label>Tipo<select id="edC">${Object.entries(TIPOS).map(([k,v])=>`<option value="${k}"${k===e.c?' selected':''}>${v}</option>`).join('')}</select></label>
+<label>Método<select id="edM">${opts(MET2,e.m)}</select></label></div>
+<div class="two"><label>Cocina<select id="edK">${opts(CUISINES,e.k)}</select></label><label>Ingrediente principal<select id="edP">${opts(PROTS2,e.p)}</select></label></div>
+<div class="two"><label>Raciones<input id="edS" type="number" min="1" max="30" value="${e.s||''}"></label><label>Tiempo<input id="edTm" value="${esc(e.tm==='—'?'':e.tm)}" placeholder="30 min"></label></div>
+<label style="display:flex;align-items:center;gap:10px;font-weight:500"><input type="checkbox" id="edL" style="width:22px;height:22px"${e.lig?' checked':''}> Receta ligera</label>
+<label>Ingredientes <small>uno por línea, p. ej. «200 g de harina», «2 huevos», «sal al gusto»</small><textarea id="edI" required>${esc(e.rawIng||'')}</textarea></label>
+<label>Pasos <small>uno por línea; si pones «10 min» saldrá un temporizador</small><textarea id="edSt" required>${esc(e.rawSt||'')}</textarea></label>
+<div class="gerr" id="edErr" style="color:#c0392b"></div>
+<div class="acts"><button type="button" class="btn ghost" id="edCancel">Cancelar</button><button class="btn" id="edSave">Guardar receta</button></div></form></div>`;
+$('#sheet').classList.remove('hide');$('#sheet').scrollTop=0;document.body.style.overflow='hidden';
+$('#edFile').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{const bmp=await createImageBitmap(f);const W=720,H=540,c=document.createElement('canvas');c.width=W;c.height=H;const sc=Math.max(W/bmp.width,H/bmp.height),w=bmp.width*sc,h=bmp.height*sc;c.getContext('2d').drawImage(bmp,(W-w)/2,(H-h)/2,w,h);edPhoto=c.toDataURL('image/jpeg',.72);$('#edPhoto').innerHTML=`<img src="${edPhoto}" alt="">`}catch(err){$('#edErr').textContent='No se ha podido leer esa foto.'}};
+$('#edf').onsubmit=async ev=>{ev.preventDefault();const rawIng=$('#edI').value,rawSt=$('#edSt').value;const ing=rawIng.split('\n').map(parseIng).filter(Boolean),st=parseSteps(rawSt);
+if(!ing.length||!st.length){$('#edErr').textContent='Añade al menos un ingrediente y un paso.';return}
+const rec={id:r?r.id:'mia-'+Date.now().toString(36),own:true,t:$('#edT').value.trim(),c:$('#edC').value,m:$('#edM').value,k:$('#edK').value,p:$('#edP').value,s:+$('#edS').value||null,tm:$('#edTm').value.trim()||'—',ing,st,rawIng,rawSt,photo:edPhoto||null,at:Date.now()};if($('#edL').checked)rec.lig=1;
+$('#edSave').disabled=true;$('#edSave').textContent='Guardando…';
+try{await window.__saveMine(rec)}catch(err){$('#edSave').disabled=false;$('#edSave').textContent='Guardar receta';$('#edErr').textContent='No se ha podido guardar ('+(err.code||err.message)+').';return}
+addMine(rec);toast('Receta guardada');openR(rec.id)}}
+function addMine(rec){rec.I=rec.ing.map(x=>{const[q,u,n,k,o]=x.split('|');return{q:q===''?null:+q,u,n,k,o:o==='o'}});const i=R.findIndex(x=>x.id===rec.id);if(i>=0)R[i]=rec;else R.unshift(rec);
+for(const it of rec.I)if(!PANTRY.has(it.k)&&!KEYS.includes(it.k))KEYS.push(it.k);KEYS.sort((a,b)=>a.localeCompare(b,'es'));list()}
+async function delMine(r){const b=$('#delMine');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='¿Seguro? Pulsa otra vez';return}
+try{await window.__delMine(r.id)}catch(err){toast('No se ha podido borrar');return}const i=R.findIndex(x=>x.id===r.id);if(i>=0)R.splice(i,1);closeR();list();toast('Receta borrada')}
+for(const r of (window.__mineList||[]))addMine(r);
+if(window.__saveMine)$('#newBtn').classList.remove('hide');
 list();badge();
 const h=location.hash.slice(1);if(h&&R.some(r=>r.id===h))openR(h);
 }
@@ -305,7 +357,7 @@ const h=location.hash.slice(1);if(h&&R.some(r=>r.id===h))openR(h);
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js';
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,GoogleAuthProvider,signInWithPopup,signInWithRedirect,signOut} from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js';
-import {getFirestore,doc,getDoc,setDoc} from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js';
+import {getFirestore,doc,getDoc,setDoc,collection,getDocs,deleteDoc} from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js';
 const FIREBASE_CONFIG={"apiKey": "AIzaSyAGicn2-SLlCTg75ssRkKWHtXxHvEdMkQs", "authDomain": "recetin-8317c.firebaseapp.com", "projectId": "recetin-8317c", "storageBucket": "recetin-8317c.firebasestorage.app", "messagingSenderId": "76325009596", "appId": "1:76325009596:web:309a5c4b937bb109fcf8b9"};
 const ADMIN="anasanchez12000@gmail.com";
 const app=initializeApp(FIREBASE_CONFIG),auth=getAuth(app),fs=getFirestore(app);
@@ -351,6 +403,9 @@ async function enter(u){
   let st={};try{const s=await getDoc(doc(fs,'users',u.uid));st=s.exists()?s.data():{}}catch(e){}
   for(const[n,k2]of[['favs','rf_favs'],['shop','rf_shop'],['have','rf_have']])if(st[n])try{localStorage.setItem(k2,st[n])}catch(e){}
   let t=null;window.__sync=()=>{clearTimeout(t);t=setTimeout(()=>{const o={};for(const[n,k2]of[['favs','rf_favs'],['shop','rf_shop'],['have','rf_have']])o[n]=localStorage.getItem(k2)||'[]';setDoc(doc(fs,'users',u.uid),o).catch(()=>{})},800)};
+  try{const qs=await getDocs(collection(fs,'users',u.uid,'recipes'));window.__mineList=qs.docs.map(d=>d.data()).sort((a,b)=>(b.at||0)-(a.at||0))}catch(e){window.__mineList=[]}
+  window.__saveMine=r=>setDoc(doc(fs,'users',u.uid,'recipes',r.id),JSON.parse(JSON.stringify(r)));
+  window.__delMine=id=>deleteDoc(doc(fs,'users',u.uid,'recipes',id));
   $('#gate').classList.add('hide');
   if(!booted){booted=true;window.boot(data)}
   $('#admBtn').hidden=!isAdm;
