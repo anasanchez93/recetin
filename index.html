@@ -364,9 +364,9 @@ async function adminView(u,needKey){
   <form id="af" style="display:flex;gap:8px"><input id="ae" type="email" placeholder="correo@ejemplo.com" required><button class="btn" style="width:auto">Añadir</button></form><div class="gerr">${msg||''}</div><button class="btn gbtn" id="aclose">${needKey?'Entrar en Recetín':'Cerrar'}</button>`;
   ab.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{emails.splice(+b.dataset.rm,1);persist()});
   $('#af').onsubmit=ev=>{ev.preventDefault();const m=$('#ae').value.trim().toLowerCase();if(m&&!emails.includes(m)){emails.push(m);persist()}};
-  const ks=$('#ksave');ks&&(ks.onclick=async()=>{const v=$('#kk').value.trim();try{await setDoc(doc(fs,'config','key'),{k:v});needKey=false;draw('Clave guardada.')}catch(e){draw('No se pudo guardar la clave.')}});
+  const ks=$('#ksave');ks&&(ks.onclick=async()=>{const v=$('#kk').value.trim();try{await setDoc(doc(fs,'config','key'),{k:v});needKey=false;draw('Clave guardada.')}catch(e){draw('No se pudo guardar la clave ('+(e.code||e.message)+').')}});
   $('#aclose').onclick=()=>{$('#adm').classList.add('hide');if(!booted)enter(u)}};
- const persist=async()=>{try{await setDoc(doc(fs,'config','allow'),{emails});draw('Guardado.')}catch(e){draw('No se pudo guardar.')}};
+ const persist=async()=>{try{await setDoc(doc(fs,'config','allow'),{emails});draw('Guardado.')}catch(e){draw('No se pudo guardar ('+(e.code||e.message)+').')}};
  if(!emails.includes(ADMIN)){emails.push(ADMIN);persist()}else draw();
 }
 document.addEventListener('click',e=>{if(e.target.id==='outBtn'){signOut(auth).then(()=>location.reload())}if(e.target.id==='admBtn')adminView(auth.currentUser,false)});
